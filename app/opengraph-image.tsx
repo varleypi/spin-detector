@@ -1,9 +1,7 @@
 import { ImageResponse } from 'next/og'
-import { cdnCache, DAY } from '@/lib/cache'
 
 export const runtime = 'nodejs'
-// Generate on demand, then hold at the CDN (ImageResponse's default header has no
-// s-maxage, so without ours every fetch is a render). Avoids a
+// Generate on demand (crawlers fetch OG images once and cache them). Avoids a
 // build-time prerender that breaks on Windows paths containing spaces.
 export const dynamic = 'force-dynamic'
 export const alt = 'Spin Detector — Political Media Bias Tracker'
@@ -46,6 +44,6 @@ export default function Image() {
         </div>
       </div>
     ),
-    { ...size, headers: cdnCache(30 * DAY, 30 * DAY) }
+    { ...size }
   )
 }

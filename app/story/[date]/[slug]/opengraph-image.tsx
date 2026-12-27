@@ -1,10 +1,10 @@
 import { ImageResponse } from 'next/og'
 import { getStoryCluster, clusterExtremes } from '@/lib/storyData'
 import { fmtScore, scoreColor } from '@/lib/score'
-import { cdnCache, DAY, HOUR, MINUTE } from '@/lib/cache'
+import { cdnCache, HOUR, MINUTE } from '@/lib/cache'
 
 export const runtime = 'nodejs'
-// On-demand, then held at the CDN — also avoids build-time prerender of unbounded
+// On-demand (crawlers cache it) — also avoids build-time prerender of unbounded
 // story params and the Windows-path OG bug.
 export const dynamic = 'force-dynamic'
 export const alt = 'Story bias comparison — Spin Detector'
@@ -27,7 +27,9 @@ export default async function Image({ params }: { params: { date: string; slug: 
     fallbackSeconds = MINUTE
   }
 
-  // Fallback card if the story can't be loaded — never error the OG route.
+  // Fallback card if the story can't be loaded — never error the OG route. Its
+  // lifetime is set here because ImageResponse's default is a year, which would
+  // leave a story stuck with this card.
   if (!cluster || cluster.articles.length === 0) {
     return new ImageResponse(
       (
@@ -104,6 +106,6 @@ export default async function Image({ params }: { params: { date: string; slug: 
         <div style={{ display: 'flex', fontSize: 22, color: '#475569', marginTop: 34 }}>spindetector.com · scored by Claude &amp; Grok</div>
       </div>
     ),
-    { ...size, headers: cdnCache(DAY) }
+    { ...size }
   )
 }

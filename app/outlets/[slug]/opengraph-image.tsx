@@ -1,11 +1,9 @@
 import { ImageResponse } from 'next/og'
 import { getWebOutlet } from '@/lib/outlets'
-import { cdnCache, DAY } from '@/lib/cache'
 import { leanLabel, scoreColor, fmtScore } from '@/lib/score'
 
 export const runtime = 'nodejs'
-// Generate on demand per outlet, then hold at the CDN. The card shows the outlet's
-// expected range, which only a deploy can change. Avoids a
+// Generate on demand per outlet (crawlers fetch once and cache). Avoids a
 // build-time prerender that breaks on Windows paths containing spaces.
 export const dynamic = 'force-dynamic'
 export const alt = 'Media bias rating — Spin Detector'
@@ -82,6 +80,6 @@ export default function Image({ params }: { params: { slug: string } }) {
         </div>
       </div>
     ),
-    { ...size, headers: cdnCache(30 * DAY, 30 * DAY) }
+    { ...size }
   )
 }

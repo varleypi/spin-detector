@@ -9,7 +9,6 @@ export function cdnCache(seconds: number, staleSeconds = 86400) {
 
 export const MINUTE = 60
 export const HOUR = 3600
-export const DAY = 86400
 
 /**
  * For loaders that fall back to lesser content when the database is down.
