@@ -1,9 +1,10 @@
 import { ImageResponse } from 'next/og'
 import { getStoryCluster, clusterExtremes } from '@/lib/storyData'
 import { fmtScore, scoreColor } from '@/lib/score'
+import { cdnCache, DAY, HOUR, MINUTE } from '@/lib/cache'
 
 export const runtime = 'nodejs'
-// On-demand (crawlers cache it) — also avoids build-time prerender of unbounded
+// On-demand, then held at the CDN — also avoids build-time prerender of unbounded
 // story params and the Windows-path OG bug.
 export const dynamic = 'force-dynamic'
 export const alt = 'Story bias comparison — Spin Detector'
@@ -17,7 +18,14 @@ function truncate(s: string, max: number) {
 }
 
 export default async function Image({ params }: { params: { date: string; slug: string } }) {
-  const cluster = await getStoryCluster(params.date, params.slug)
+  let cluster: Awaited<ReturnType<typeof getStoryCluster>> = null
+  let fallbackSeconds = HOUR
+  try {
+    cluster = await getStoryCluster(params.date, params.slug)
+  } catch {
+    // Database unreachable: hold the fallback only long enough to absorb a burst.
+    fallbackSeconds = MINUTE
+  }
 
   // Fallback card if the story can't be loaded — never error the OG route.
   if (!cluster || cluster.articles.length === 0) {
@@ -27,7 +35,7 @@ export default async function Image({ params }: { params: { date: string; slug: 
           Spin Detector — media bias, measured daily
         </div>
       ),
-      { ...size }
+      { ...size, headers: cdnCache(fallbackSeconds, 0) }
     )
   }
 
@@ -96,6 +104,6 @@ export default async function Image({ params }: { params: { date: string; slug: 
         <div style={{ display: 'flex', fontSize: 22, color: '#475569', marginTop: 34 }}>spindetector.com · scored by Claude &amp; Grok</div>
       </div>
     ),
-    { ...size }
+    { ...size, headers: cdnCache(DAY) }
   )
 }

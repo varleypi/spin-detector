@@ -6,7 +6,8 @@ import { getOutletPageData } from '@/lib/outletData'
 import { fmtScore, biasLabel, leanLabel, scoreColor, toDisplay } from '@/lib/score'
 import ShareOnX from '@/components/ShareOnX'
 
-export const revalidate = 900
+// Scores change once a day, and the daily deploy re-renders every outlet anyway.
+export const revalidate = 21600
 
 // Pre-render a static page for every tracked outlet.
 export function generateStaticParams() {

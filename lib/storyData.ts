@@ -20,8 +20,9 @@ function readLatestJson(): any | null {
 /**
  * Fetch a single story cluster by its date + slug (clusterId). Shared links use
  * the date so they stay pinned to that exact story forever, even if a later day
- * reuses the same clusterId. Never throws; returns null for bad input or a
- * missing story so the page can 404 cleanly. Wrapped in React cache so the page
+ * reuses the same clusterId. Returns null for bad input or a missing story so the
+ * page can 404 cleanly, and throws if the database could not be read: the 404
+ * would be cached for a day, so an outage must not look like a missing story. Wrapped in React cache so the page
  * and its OG image share one DB round-trip.
  */
 export const getStoryCluster = cache(async function getStoryCluster(
@@ -30,12 +31,14 @@ export const getStoryCluster = cache(async function getStoryCluster(
 ): Promise<StoryCluster | null> {
   if (!DATE_RE.test(date) || !SLUG_RE.test(slug)) return null
 
+  let failure: unknown = null
   if (isLiveMode()) {
     try {
       const stories = await getStoriesForDate(date)
       const match = stories.find((s) => s.id === slug)
       if (match) return match
     } catch (e) {
+      failure = e
       console.error('Story page — query failed:', e instanceof Error ? e.message : String(e))
     }
   }
@@ -48,6 +51,7 @@ export const getStoryCluster = cache(async function getStoryCluster(
     if (match) return match
   }
 
+  if (failure) throw failure
   return null
 })
 

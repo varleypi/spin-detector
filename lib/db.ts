@@ -1,4 +1,5 @@
 import type { StoryCluster, OutletScore, TrendPoint, PipelineStatus } from './types'
+import { uncachedFetch } from './uncachedFetch'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let supabaseClient: any = null
@@ -9,7 +10,8 @@ function getSupabase() {
     const { createClient } = require('@supabase/supabase-js')
     supabaseClient = createClient(
       process.env.SUPABASE_URL,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+      { global: { fetch: uncachedFetch } }
     )
   }
   return supabaseClient
