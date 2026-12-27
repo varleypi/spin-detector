@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server'
 import { isLiveMode, getPipelineStatus } from '@/lib/db'
 
+// Static, refreshed hourly. Without `revalidate` this was generated at build time
+// and never again, so the Refresh button could only ever return the last deploy.
+export const revalidate = 3600
+
 export async function GET() {
   const liveMode = isLiveMode()
 

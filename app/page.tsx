@@ -17,12 +17,14 @@ export const metadata: Metadata = {
   },
 }
 
-// Regenerate the page (ISR) at most every 2 minutes so the site tracks the
-// pipeline closely (the daily X post is generated live at run time; a long cache
-// let the two drift). Data is queried directly from Supabase in getHomeData — no
+// Regenerate the page (ISR) at most hourly. The data changes once a day, and the
+// pipeline's commit of latest.json redeploys the site right after each run, so
+// the page still tracks the daily X post; the hour only bounds the lag if that
+// deploy does not happen. At the previous 2 minutes, every 5-minute uptime check
+// found the page expired and paid for a full render. Data is queried directly from Supabase in getHomeData — no
 // self-HTTP hop — and getHomeData never throws, so a transient DB blip falls back
 // to latest.json/mock rather than erroring.
-export const revalidate = 120
+export const revalidate = 3600
 
 export default async function Home() {
   const { stories, outlets, status } = await getHomeData()

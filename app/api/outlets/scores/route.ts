@@ -13,6 +13,10 @@ function readLatestJson() {
   }
 }
 
+// Static, refreshed hourly. Without `revalidate` this was generated at build time
+// and never again, so the Refresh button could only ever return the last deploy.
+export const revalidate = 3600
+
 export async function GET() {
   // 1. Try Supabase
   if (isLiveMode()) {

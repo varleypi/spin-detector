@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import { isLiveMode, getOutletScores, getOutletTrend } from './db'
 import { getWebOutlet, type WebOutlet } from './outlets'
+import { rethrowUnlessBuilding } from './cache'
 import type { TrendPoint } from './types'
 
 export interface OutletPageData {
@@ -16,9 +17,10 @@ export interface OutletPageData {
 
 /**
  * Loads everything a per-outlet SEO page needs, querying Supabase directly with
- * graceful fallback. Never throws — returns null only for an unknown slug, so
+ * graceful fallback. Returns null only for an unknown slug, so
  * the page can render meaningful content (expected range + methodology) even
- * before the pipeline has scored the outlet.
+ * before the pipeline has scored the outlet. Throws only when a live page is
+ * being refreshed and the database is down, which leaves the good copy cached.
  */
 // Wrapped in React cache so generateMetadata and the page component share one
 // DB round-trip per outlet during a single render.
@@ -46,11 +48,13 @@ export const getOutletPageData = cache(async function getOutletPageData(
       }
     } catch (e) {
       console.error(`Outlet page — scores failed for ${slug}:`, e instanceof Error ? e.message : String(e))
+      rethrowUnlessBuilding(e)
     }
     try {
       trend = await getOutletTrend(slug)
     } catch (e) {
       console.error(`Outlet page — trend failed for ${slug}:`, e instanceof Error ? e.message : String(e))
+      rethrowUnlessBuilding(e)
     }
   }
 

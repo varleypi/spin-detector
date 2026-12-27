@@ -1,15 +1,18 @@
 import type { MetadataRoute } from 'next'
 import { WEB_OUTLETS } from '@/lib/outlets'
 import { isLiveMode, getRecentStoryRefs } from '@/lib/db'
+import { rethrowUnlessBuilding } from '@/lib/cache'
 
-// Regenerate the sitemap hourly so newly-published stories get indexed.
-export const revalidate = 3600
+// Stories arrive once a day, followed by a deploy that rebuilds this file.
+export const revalidate = 21600
 
 // Served at /sitemap.xml (200). Gives crawlers a clean, canonical list of the
 // site's real pages so they don't have to discover them by rendering the SPA.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = 'https://www.spindetector.com'
-  const now = new Date()
+  // Midnight, not this instant: a timestamp that moved on every render would make
+  // each regeneration a new document, and so another ISR write.
+  const now = new Date(new Date().toISOString().split('T')[0])
 
   const outletPages: MetadataRoute.Sitemap = WEB_OUTLETS.map((o) => ({
     url: `${base}/outlets/${o.slug}`,
@@ -18,7 +21,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }))
 
-  // Recent story pages — best-effort; never let a DB hiccup break the sitemap.
+  // Recent story pages — best-effort at build; afterwards a DB hiccup keeps the
+  // previous sitemap rather than caching one with the stories missing.
   let storyPages: MetadataRoute.Sitemap = []
   if (isLiveMode()) {
     try {
@@ -32,6 +36,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       })
     } catch (e) {
       console.error('Sitemap — recent stories failed:', e instanceof Error ? e.message : String(e))
+      rethrowUnlessBuilding(e)
     }
   }
 

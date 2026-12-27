@@ -5,7 +5,14 @@ import { getStoryCluster, clusterExtremes } from '@/lib/storyData'
 import { fmtScore, scoreColor, biasLabel } from '@/lib/score'
 import ShareOnX from '@/components/ShareOnX'
 
-export const revalidate = 3600
+// A story is fixed once its day is over.
+export const revalidate = 86400
+
+// Nothing is built ahead of time, but the export has to exist: without it Next
+// renders a dynamic segment on every request and `revalidate` does nothing.
+export function generateStaticParams() {
+  return []
+}
 
 const BASE = 'https://www.spindetector.com'
 

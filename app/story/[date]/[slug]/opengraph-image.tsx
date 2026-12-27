@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { getStoryCluster, clusterExtremes } from '@/lib/storyData'
 import { fmtScore, scoreColor } from '@/lib/score'
+import { cdnCache, HOUR, MINUTE } from '@/lib/cache'
 
 export const runtime = 'nodejs'
 // On-demand (crawlers cache it) — also avoids build-time prerender of unbounded
@@ -17,9 +18,18 @@ function truncate(s: string, max: number) {
 }
 
 export default async function Image({ params }: { params: { date: string; slug: string } }) {
-  const cluster = await getStoryCluster(params.date, params.slug)
+  let cluster: Awaited<ReturnType<typeof getStoryCluster>> = null
+  let fallbackSeconds = HOUR
+  try {
+    cluster = await getStoryCluster(params.date, params.slug)
+  } catch {
+    // Database unreachable: hold the fallback only long enough to absorb a burst.
+    fallbackSeconds = MINUTE
+  }
 
-  // Fallback card if the story can't be loaded — never error the OG route.
+  // Fallback card if the story can't be loaded — never error the OG route. Its
+  // lifetime is set here because ImageResponse's default is a year, which would
+  // leave a story stuck with this card.
   if (!cluster || cluster.articles.length === 0) {
     return new ImageResponse(
       (
@@ -27,7 +37,7 @@ export default async function Image({ params }: { params: { date: string; slug: 
           Spin Detector — media bias, measured daily
         </div>
       ),
-      { ...size }
+      { ...size, headers: cdnCache(fallbackSeconds, 0) }
     )
   }
 
